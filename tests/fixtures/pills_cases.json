@@ -45,9 +45,9 @@
   "options": []
  },
  {
-  "name": "label_81_invalid",
-  "text": "x\n[[options: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]]",
-  "clean": "x\n[[options: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]]",
+  "name": "label_121_invalid",
+  "text": "x\n[[options: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]]",
+  "clean": "x\n[[options: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]]",
   "options": []
  },
  {
@@ -161,11 +161,11 @@
   ]
  },
  {
-  "name": "label_80_valid",
-  "text": "x\n[[options: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]]",
+  "name": "label_120_valid",
+  "text": "x\n[[options: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]]",
   "clean": "x",
   "options": [
-   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
   ]
  },
  {
@@ -188,6 +188,16 @@
    "Next convoy items: duplicate render, worktree guard, header correction",
    "Fix the 6 failing service tests",
    "Hold"
+  ]
+ },
+ {
+  "name": "real_swedish_82_valid",
+  "text": "Vill du?\n\n[[options: Låt parsern bygga tabeller även utanför bilagor och känna igen \"Bilaga 1 Raskoder\" | Läs mig avsnitt B och D i ADR-007 i detalj | Inget mer just nu]]",
+  "clean": "Vill du?",
+  "options": [
+   "Låt parsern bygga tabeller även utanför bilagor och känna igen \"Bilaga 1 Raskoder\"",
+   "Läs mig avsnitt B och D i ADR-007 i detalj",
+   "Inget mer just nu"
   ]
  }
 ]
