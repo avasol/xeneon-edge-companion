@@ -1204,6 +1204,37 @@ body.overlay-open #mirror-img {
 .msg.approval.folded.expanded .approval-cmd { white-space: pre-wrap; overflow: visible; max-height: none; }
 .msg.approval.folded.expanded .msg-time { display: block; }
 
+/* Consent card (body parity): a drone kit asking before it installs. */
+.msg.approval.consent .bubble {
+  background: rgba(120,160,224,0.06);
+  border-color: rgba(120,160,224,0.28);
+}
+.msg.approval.consent .approval-title {
+  font-size: 19px;
+  color: var(--text);
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+.msg.approval.consent .approval-size {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+.msg.approval.consent .approval-body-text {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+  margin-bottom: 10px;
+  word-break: break-word;
+}
+.msg.approval.folded.consent .approval-title {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px;
+}
+.msg.approval.folded.consent .approval-size,
+.msg.approval.folded.consent .approval-body-text { display: none; }
+
 /* Empty state — matches reference "The mirror is still" */
 #empty-state {
   flex: 1;
@@ -2171,7 +2202,7 @@ function parsePills(text) {
       if (m) {
         const parts = m[1].split('|').map(function (p) { return p.trim(); });
         const valid = parts.length >= 1 && parts.length <= 4 && parts.every(function (p) {
-          return p.length >= 1 && p.length <= 80 && p.indexOf('[') < 0 && p.indexOf(']') < 0;
+          return p.length >= 1 && p.length <= 120 && p.indexOf('[') < 0 && p.indexOf(']') < 0;
         });
         if (valid) {
           const seen = {};
@@ -2279,10 +2310,13 @@ function renderError(text) {
   placeInThread(div);
 }
 
-function escapeHtml(s) {
-  return s
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;').replace(/\n/g,'<br>');
+/* Escape a value for innerHTML: a missing value renders as nothing, and both
+   quote characters are escaped so a string can never break out of an attribute. */
+  function escapeHtml(s) {
+    if (s === null || s === undefined) return '';
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\n/g,'<br>');
 }
 
 /* ── Think-block extractor ── */
@@ -2294,9 +2328,42 @@ function extractThinkBlocks(raw) {
   return { cleaned: cleaned.trim(), blocks };
 }
 
+/* ── URI guards (Wave 1A / PR #20) ──
+   A rendered URI goes straight into a live src/href, so only web-ish schemes
+   are allowed. Anything else (javascript:, vbscript:, data:text/html, ...)
+   returns null and the caller leaves the original text alone instead of
+   building a tag around it. */
+const MEDIA_URI_SCHEMES = ['http', 'https', 'blob'];
+const LINK_URI_SCHEMES = ['http', 'https', 'mailto'];
+
+function uriScheme(u) {
+  const probe = String(u == null ? '' : u).replace(/[\u0000-\u0020\u007f]+/g, '');
+  const m = probe.match(/^([a-z][a-z0-9+.\-]*):/i);
+  return m ? m[1].toLowerCase() : '';
+}
+
+function safeMediaUri(u) {
+  const raw = String(u == null ? '' : u).trim();
+  const scheme = uriScheme(raw);
+  if (!scheme) return raw;                                  // relative — fine
+  if (MEDIA_URI_SCHEMES.indexOf(scheme) >= 0) return raw;
+  if (scheme === 'data' && /^data:image\/(png|jpe?g|gif|webp|avif|bmp)[;,]/.test(raw.replace(/\s+/g, ''))) return raw;
+  return null;
+}
+
+function safeLinkUri(u) {
+  const raw = String(u == null ? '' : u).trim();
+  const scheme = uriScheme(raw);
+  if (!scheme) return raw;
+  return LINK_URI_SCHEMES.indexOf(scheme) >= 0 ? raw : null;
+}
+
 /* ── Markdown renderer ── */
 function renderMarkdown(raw, baseUrl) {
-  raw = String(raw || '');
+  // '\x00' is the placeholder sentinel every extraction step below writes and
+  // reads. Untrusted text must not be able to forge one (\x00LK0\x00) and pull
+  // a placeholder — and "undefined" — into the panel.
+  raw = String(raw == null ? '' : raw).replace(/\x00/g, '');
   if (raw.startsWith('🧭 **') && raw.includes('\n\n')) {
     const cut = raw.indexOf('\n\n');
     const statusLine = raw.slice(0, cut);
@@ -2316,12 +2383,16 @@ function renderMarkdown(raw, baseUrl) {
   // into a 404. Field wound 2026-08-29: confirmed via server access log —
   // the browser requested a filename with literal <em>/</em> inside it.
   const media=[];
-  s = s.replace(/\[IMG\]:(\S+)/g, (_,u) => {
-    media.push(`<img class="md-img" src="${escapeHtml(u.trim())}" alt="image" loading="lazy">`);
+  s = s.replace(/\[IMG\]:(\S+)/g, (all,u) => {
+    const src = safeMediaUri(u);
+    if (src === null) return all;          // javascript:/vbscript:/data:text/html — stays text
+    media.push(`<img class="md-img" src="${escapeHtml(src)}" alt="image" loading="lazy">`);
     return `\x00MD${media.length-1}\x00`;
   });
-  s = s.replace(/\[AUDIO\]:(\S+)/g, (_,u) => {
-    media.push(`<audio class="md-audio" controls src="${escapeHtml(u.trim())}"></audio>`);
+  s = s.replace(/\[AUDIO\]:(\S+)/g, (all,u) => {
+    const src = safeMediaUri(u);
+    if (src === null) return all;
+    media.push(`<audio class="md-audio" controls src="${escapeHtml(src)}"></audio>`);
     return `\x00MD${media.length-1}\x00`;
   });
   const cb=[], ic=[];
@@ -2332,15 +2403,29 @@ function renderMarkdown(raw, baseUrl) {
   s = s.replace(/`([^`]+)`/g, (_,c) => {
     ic.push(`<code class="inline-code" onclick="copyInline(this)" title="Click to copy">${escapeHtml(c)}</code>`); return `\x00IC${ic.length-1}\x00`;
   });
-  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_,a,u) => {
-    media.push(`<img class="md-img" src="${escapeHtml(u)}" alt="${escapeHtml(a)}" loading="lazy">`);
+  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (all,a,u) => {
+    const src = safeMediaUri(u);
+    if (src === null) return all;
+    media.push(`<img class="md-img" src="${escapeHtml(src)}" alt="${escapeHtml(a)}" loading="lazy">`);
     return `\x00MD${media.length-1}\x00`;
   });
   const lk=[];
-    s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_,t,h) => {
-    lk.push(`<a data-href="${escapeHtml(h)}" onclick="openLinkSheet(this.dataset.href);return false">${escapeHtml(t)}</a>`);
+    s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (all,t,h) => {
+    const href = safeLinkUri(h);
+    if (href === null) return all;
+    lk.push(`<a data-href="${escapeHtml(href)}" onclick="openLinkSheet(this.dataset.href);return false">${escapeHtml(t)}</a>`);
       return `\x00LK${lk.length-1}\x00`;
     });
+  /* ── Raw HTML must never become markup (Wave 1A / PR #20) ──
+     Everything left in `s` is plain prose: code, media and links are held as
+     \x00 placeholders above, so the only thing remaining is text — and text
+     must never build a tag. Escape it before any block syntax is assembled.
+     The one exception is the blockquote's '>' marker: that is syntax, not
+     content, so line-leading markers are held as \x00Q and restored just
+     below, or a blockquote would stop rendering. */
+  s = s.replace(/^((?:>[ \t]?)+)/gm, m => m.replace(/>/g, '\x00Q'));
+  s = s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+       .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   s = s.replace(/^###### (.+)$/gm,'<h6>$1</h6>');
     
   s = s.replace(/^##### (.+)$/gm,'<h5>$1</h5>');
@@ -2349,6 +2434,7 @@ function renderMarkdown(raw, baseUrl) {
   s = s.replace(/^## (.+)$/gm,'<h2>$1</h2>');
   s = s.replace(/^# (.+)$/gm,'<h1>$1</h1>');
   s = s.replace(/^(-{3,}|\*{3,}|_{3,})$/gm,'<hr>');
+  s = s.replace(/\x00Q/g,'>');   // blockquote markers back; their content is escaped
   s = s.replace(/((?:^>+[ \t]?.*\n?)+)/gm, blk => {
     const lines = blk.replace(/\n$/,'').split('\n');
     let html = '', depth = 0;
@@ -2410,11 +2496,19 @@ function renderMarkdown(raw, baseUrl) {
     // to the surrounding prose (sentence '.', wrapping ')' etc.) is peeled off
     // and kept as literal text after the link.
     s = s.replace(/\bhttps?:\/\/[^\s<>"'\x00]+/g, m => {
-      const tail = m.match(/[.,;:!?)\]'"]+$/);
+      // A URL wrapped in prose quotes arrives escaped: stop the link at
+      // '&quot;' / '&#39;' instead of swallowing the entity and leaving a
+      // stray ';' behind (PR #20).
+      let rest = '';
+      const q = m.search(/&quot;|&#39;/);
+      if (q >= 0) { rest = m.slice(q); m = m.slice(0, q); }
+      const tail = m.match(/[.,;:!?)\]]+$/);
       const trail = tail ? tail[0] : '';
       const url = trail ? m.slice(0, -trail.length) : m;
-      if (!url) return m;
-      return '<a data-href="' + escapeHtml(url) + '" onclick="openLinkSheet(this.dataset.href);return false">' + escapeHtml(url) + '</a>' + trail;
+      if (!url) return m + rest;
+      // `url` is already escaped prose; escaping again would double the '&' of
+      // a query string, so it goes into the attribute exactly as it stands.
+      return '<a data-href="' + url + '" onclick="openLinkSheet(this.dataset.href);return false">' + url + '</a>' + trail + rest;
     });
     s = s.split(/\n{2,}/).map(p => {
     p = p.trim(); if (!p) return '';
@@ -3048,7 +3142,7 @@ function syncApprovals(pending, closed) {
   (pending || []).forEach(a => {
     if (!renderedApprovals.has(a.id)) {
       renderedApprovals.add(a.id);
-      renderApproval(a.id, a.command);
+      renderApproval(a.id, a.command, a);
     }
     if (panelVisible() && !ackedApprovals.has(a.id)) {
       ackedApprovals.add(a.id);
@@ -3067,7 +3161,7 @@ const APPROVAL_OUTCOME_TEXT = {
 };
 
 function settleApprovalCard(id, outcome) {
-  const card = $msgs.querySelector(`.msg.approval.pending[data-approval-id="${id}"]`);
+  const card = $msgs.querySelector(`.msg.approval.pending[data-approval-id="${String(id == null ? '' : id).replace(/["\\]/g, '\\$&')}"]`);
   if (!card) return;
   card.classList.remove('pending');
   card.classList.add('folded');
@@ -3084,8 +3178,53 @@ function closeOverlaysForApproval() {
   try { closeLinkSheet(); } catch (e) {}
 }
 
+/* ── Approval / consent cards — a red-tier action awaiting Yes/No ──
+   The approval id is NEVER interpolated into an onclick: it rides on the card
+   as data-approval-id and the buttons read it back off the DOM. The id is
+   server-supplied text — pasted into a handler it could break out and run
+   script (Wave 1A / PR #20). */
+function approvalActionsHtml(yesLabel, noLabel) {
+  return '<div class="approval-actions">' +
+    '<button class="approval-btn yes" onclick="resolveApproval(this.closest(\'.msg.approval\').dataset.approvalId,\'yes\',this)">' + (yesLabel || '✓ Approve') + '</button>' +
+    '<button class="approval-btn no" onclick="resolveApproval(this.closest(\'.msg.approval\').dataset.approvalId,\'no\',this)">' + (noLabel || '✕ Deny') + '</button>' +
+    '</div>';
+}
+
+/* Decimal kit size for the consent card ("13 MB" for a 12.5 MB kit). */
+function formatKitSize(n) {
+  const v = Number(n);
+  if (!isFinite(v) || v <= 0) return '';
+  if (v >= 1e9) return Math.round(v / 1e9) + ' GB';
+  if (v >= 1e6) return Math.round(v / 1e6) + ' MB';
+  if (v >= 1e3) return Math.round(v / 1e3) + ' KB';
+  return Math.round(v) + ' B';
+}
+
+/* The drone kit's consent card (body parity): what will be installed, how big
+   it is and why. Every field is text — the body is escaped, never markup. */
+function consentCardHtml(row) {
+  if (!row) return null;
+  const title = row.title == null ? '' : String(row.title);
+  const body = row.body == null ? '' : String(row.body);
+  if (!title && !body) return null;
+  const size = formatKitSize(row.size_bytes);
+  let html = '';
+  if (title) html += `<div class="approval-title">${escapeHtml(title)}</div>`;
+  if (size) html += `<div class="approval-size">${escapeHtml(size)}</div>`;
+  if (body) html += `<div class="approval-body-text">${escapeHtml(body)}</div>`;
+  return html;
+}
+
+/* A consent request (drone kit) renders into the same card shell as an
+   approval: renderApproval owns the frame and the pin, this builds the bubble. */
+function renderConsent(id, row) {
+  const content = consentCardHtml(row);
+  if (content === null) return null;
+  return `<div class="approval-label">Consent required</div>${content}${approvalActionsHtml('✓ Allow', '✕ Deny')}`;
+}
+
 /* ── Approval card — a red-tier command awaiting Yes/No ── */
-function renderApproval(id, command) {
+function renderApproval(id, command, row) {
   const el = document.getElementById('empty-state');
   if (el) el.remove();
   closeOverlaysForApproval();
@@ -3098,16 +3237,15 @@ function renderApproval(id, command) {
     if (e && e.target && e.target.closest && e.target.closest('button')) return;
     div.classList.toggle('expanded');
   };
+  // A consent request is the same card with a body instead of a command.
+  const consent = (row && row.kind === 'consent') ? renderConsent(id, row) : null;
+  if (consent !== null) div.classList.add('consent');
   div.innerHTML = `
     <div class="msg-avatar">⚠</div>
     <div>
       <div class="bubble">
-        <div class="approval-label">Approval required</div>
-        <div class="approval-cmd">${escapeHtml(command || '')}</div>
-        <div class="approval-actions">
-          <button class="approval-btn yes" onclick="resolveApproval('${id}','yes',this)">✓ Approve</button>
-          <button class="approval-btn no" onclick="resolveApproval('${id}','no',this)">✕ Deny</button>
-        </div>
+        ${consent !== null ? consent : `<div class="approval-label">Approval required</div>
+        <div class="approval-cmd">${escapeHtml(command || '')}</div>` + approvalActionsHtml()}
       </div>
       <div class="msg-time">${new Date().toTimeString().slice(0,8)}</div>
     </div>`;
@@ -3134,7 +3272,7 @@ function restartPolling() {
   pollTimer = setInterval(poll, CFG.poll * 1000);
 }
 
-const WIDGET_VERSION = '1.4.12';
+const WIDGET_VERSION = '1.4.13';
 
 /* ── Input event wiring ── */
 $input.addEventListener('keydown', e => {

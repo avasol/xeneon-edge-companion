@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.13] - 2026-11-27
+- **NOTHING IN A REPLY BECOMES MARKUP**: the message renderer now escapes raw HTML in prose, headings, list items, blockquotes, table cells and emphasis before it builds blocks, so a reply containing `<img onerror=…>`, `<svg onload=…>` or `<script>` shows as text (Wave 1A / PR #20). Blockquotes still render: their `>` markers are held aside as syntax while the text around them is escaped.
+- **PLACEHOLDER SPOOFING CLOSED**: a NUL byte is the renderer's placeholder sentinel, and untrusted text is stripped of it first, so a reply can no longer forge `\x00LK0\x00` and pull a placeholder — or the word "undefined" — into the panel.
+- **QUOTED LINKS**: `escapeHtml` now escapes both quote characters and renders a missing value as nothing, and a bare address wrapped in quotes stops at the escaped quote instead of swallowing it and leaving a stray `;` on screen.
+- **THE CARD CANNOT BE HIJACKED**: an approval card's Yes/No buttons no longer carry the approval id inside their handler. The id travels on the card itself (`data-approval-id`) and each button reads it back through `this.closest('.msg.approval')`, so a hostile id can no longer break out of the `onclick` attribute and run script.
+- **MEDIA URI GUARD**: rendered images and audio accept only `http:`, `https:`, `blob:` and real `data:image/*` payloads. A `javascript:`, `vbscript:` or `data:text/html` URI is left as plain text instead of being handed to the renderer as a live `src`.
+- **CONSENT CARD (drone kit)**: a polled approval whose row is `{ kind: 'consent', title, size_bytes, body }` renders as a consent card — what will be installed, how big it is, and why — with the same Allow/Deny buttons as every other card. Its fields are escaped text, never markup.
+- **EVEN LONGER PILL LABELS**: a suggested-step button label may now be up to 120 characters (it was 80), matching the shared pills fixture in the body and the Tower.
+
+## [1.4.12] - 2026-10-31
+- **PILLS ON STREAMED REPLIES**: suggested-step `[[options: …]]` buttons now render when replies arrive over the live stream, not only on reload.
+
 ## [1.4.11] - 2026-10-27
 - **LONGER PILL LABELS**: a suggested-step button label may now be up to 80 characters (it was 40), so a reply whose options ran a little long shows its buttons instead of dead `[[options: …]]` text. Same change in all three copies (the body's `harness/pills.py`, the Tower, and this widget); the shared fixture gained the failing lines as cases.
 
