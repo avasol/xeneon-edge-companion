@@ -197,9 +197,9 @@ def test_consent_card_parity(browser_page):
 
 def test_version_1_4_13_and_changelog():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert manifest["version"] == "1.4.13"
+    assert tuple(map(int, manifest["version"].split("."))) >= (1, 4, 13)
     html = INDEX.read_text(encoding="utf-8")
     m = re.search(r"const WIDGET_VERSION = '([\d.]+)';", html)
-    assert m and m.group(1) == "1.4.13"
+    assert m and m.group(1) == manifest["version"]
     cl = CHANGELOG.read_text(encoding="utf-8")
     assert "## [1.4.13]" in cl

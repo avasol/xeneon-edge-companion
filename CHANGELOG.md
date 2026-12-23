@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.14] - 2026-12-23
+- **LIVE TURN-START SYNC (`WORKING · VIA <SURFACE>`)**: when an owner turn begins on Tower Chat or Discord, `/api/edge/poll` carries an `owner_turn` transition that reloads history immediately with zero grace and lights `WORKING · VIA <SURFACE>` until the turn finishes.
+- **COMMONMARK MULTI-BACKTICK & FENCE PARITY**: `renderMarkdown` now supports length-matched N-backtick inline code spans (preserving literal inner triple-backticks without tearing open prose), line-anchored `3+` backtick or tilde fenced code blocks, and word-boundary-guarded `_emphasis_` so `snake_case_identifiers` never italicise mid-word.
+- **UNTAGGED & EDITABLE PILL RETIREMENT**: pill labels now match the shared 200-character grammar fixture across Tower, Discord and Edge, and settled `pills_settled` reconciliations cleanly retire untagged `.pills` boxes with a single `✓ choice` chip on the newest box.
+- **T2 — JUDGMENT DAY (`skins/t2`)**: adds the built-in `t2` (**T-800**) fan skin — machined chrome, graphite, red optics, startup optic ignition, thinking scanline, and an accessible `INSPECT UNIT` / `RETURN` identity-card diagnostic backplate (`#t2-flip` / `#t2-backplate`) while keeping skins strictly data-only (`skins/SCHEMA.md`) and Still Water idle-repaint guarantees intact.
+
 ## [1.4.13] - 2026-11-27
 - **NOTHING IN A REPLY BECOMES MARKUP**: the message renderer now escapes raw HTML in prose, headings, list items, blockquotes, table cells and emphasis before it builds blocks, so a reply containing `<img onerror=…>`, `<svg onload=…>` or `<script>` shows as text (Wave 1A / PR #20). Blockquotes still render: their `>` markers are held aside as syntax while the text around them is escaped.
 - **PLACEHOLDER SPOOFING CLOSED**: a NUL byte is the renderer's placeholder sentinel, and untrusted text is stripped of it first, so a reply can no longer forge `\x00LK0\x00` and pull a placeholder — or the word "undefined" — into the panel.

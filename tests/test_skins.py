@@ -328,7 +328,7 @@ def test_version_is_1_4():
 PERSONAL = re.compile(r"isildur|thomas|avasol\.|deodour|10\.0\.\d|\.service\b", re.I)
 
 
-@pytest.mark.parametrize("skin", ["aedelgard", "galadriel"])
+@pytest.mark.parametrize("skin", ["aedelgard", "galadriel", "t2"])
 def test_shipped_skins_are_valid_and_carry_nothing_personal(tmp_path, skin):
     d = ROOT / "skins" / skin
     build.load_skin(d)
