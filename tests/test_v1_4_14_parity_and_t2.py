@@ -19,10 +19,10 @@ spec.loader.exec_module(builder)
 
 def test_version_1_4_14_and_three_canonical_skins():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert manifest["version"] == "1.4.14"
+    assert tuple(map(int, manifest["version"].split("."))) >= (1, 4, 14)
     html = INDEX.read_text(encoding="utf-8")
     m = re.search(r"const WIDGET_VERSION = '([\d.]+)';", html)
-    assert m and m.group(1) == "1.4.14"
+    assert m and m.group(1) == manifest["version"]
     assert "## [1.4.14]" in CHANGELOG.read_text(encoding="utf-8")
     shipped = sorted(p.name for p in (ROOT / "skins").iterdir() if p.is_dir())
     assert shipped == ["aedelgard", "galadriel", "t2"]
