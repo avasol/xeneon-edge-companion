@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.4.15] - 2026-12-24
+- **STILL WHILE WORKING**: a running turn no longer loops any animation. It used to start about a dozen endless ones at once (status dot pulse, portrait breathe, two spinning rings, two radiating pulse rings, bouncing typing dots, ten pumping waveform bars, a blinking reply cursor, and on T2 a repeating scanline and chrome sweep). iCUE streams the webview to the Edge, so each frame was a full-panel repaint and the whole widget blinked for as long as the turn ran. A turn is now shown by state that changes once and holds: the portrait brightens, the rings and pulse rings light up, the typing dots and waveform show in colour, the status line reads `WORKING… <tool>` and changes per tool. On T2 the scanline and chrome sweep run once per turn. No CSS animation in the widget repeats forever (`tests/test_widget_still_while_working_v1_4_15.py`, checked in real Chromium too).
+
 ## [1.4.14] - 2026-12-23
 - **LIVE TURN-START SYNC (`WORKING · VIA <SURFACE>`)**: when an owner turn begins on Tower Chat or Discord, `/api/edge/poll` carries an `owner_turn` transition that reloads history immediately with zero grace and lights `WORKING · VIA <SURFACE>` until the turn finishes.
 - **COMMONMARK MULTI-BACKTICK & FENCE PARITY**: `renderMarkdown` now supports length-matched N-backtick inline code spans (preserving literal inner triple-backticks without tearing open prose), line-anchored `3+` backtick or tilde fenced code blocks, and word-boundary-guarded `_emphasis_` so `snake_case_identifiers` never italicise mid-word.

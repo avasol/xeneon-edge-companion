@@ -151,9 +151,12 @@ def test_progress_and_token_events_reassert():
     assert "reassertThinking()" in _branch("token")
 
 
-def test_animation_is_unchanged():
-    assert "animation: mirror-breathe 1.4s ease-in-out infinite;" in HTML
-    assert "#mirror-wrap.thinking #mirror-ring-outer { animation: spin-slow 32s linear infinite; }" in HTML
+def test_thinking_still_lights_the_mirror():
+    # The breathe and spin this release guarded were retired in v1.4.15 (STILL
+    # WHILE WORKING, tests/test_widget_still_while_working_v1_4_15.py): the
+    # thinking state is now shown by a held glow, not a loop.
+    assert "#mirror-wrap.thinking #mirror-img {" in HTML
+    assert "#mirror-wrap.thinking #mirror-ring-outer {" in HTML
 
 
 def test_diag_reports_reduced_motion():
